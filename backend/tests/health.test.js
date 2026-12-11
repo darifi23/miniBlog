@@ -1,5 +1,5 @@
 import request from 'supertest';
-import app from '../server.js';
+import app from '../app.js';
 
 describe('Health endpoint', () => {
   it('GET /api/health should return ok', async () => {

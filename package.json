@@ -1,22 +1,26 @@
 {
   "name": "mini-blog",
   "version": "1.0.0",
-  "description": "",
+  "description": "MiniBlog \u2014 a curated storytelling platform (React + Express + MongoDB)",
   "main": "index.js",
   "scripts": {
     "dev": "npm start",
     "start": "concurrently \"npm run server\" \"npm run client\"",
     "server": "cd backend && npm run dev",
     "client": "cd frontend && npm run dev",
-    "install-all": "npm install && cd backend && npm install && cd ../frontend && npm install"
+    "install-all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "lint": "cd frontend && npm run lint",
+    "test": "cd backend && npm test && cd ../frontend && npm test",
+    "smoke": "cd backend && npm run smoke"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@vercel/speed-insights": "^2.0.0",
-    "axios": "^1.13.4",
-    "concurrently": "^9.2.1",
-    "puppeteer": "^24.36.1"
+    "concurrently": "^9.2.1"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

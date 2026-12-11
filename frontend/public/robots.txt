@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /create-post
+Disallow: /login
+Disallow: /register
+
+# The dynamic sitemap (includes published stories) is served by the API at
+# /sitemap.xml. Point this line at its absolute production URL after deploy.
+Sitemap: /sitemap.xml

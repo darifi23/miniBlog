@@ -1,74 +1,87 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { LogOut, PenSquare, LayoutDashboard, Search } from 'lucide-react';
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, LogOut, Menu, PenSquare, Search, X } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
+
+const linkClass = ({ isActive }) =>
+  `rounded-full px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-bone-200 text-charcoal-900' : 'text-charcoal-700 hover:bg-bone-200 hover:text-charcoal-900'}`;
 
 const Navbar = () => {
-    const { user, logout } = useAuth();
-    const navigate = useNavigate();
-    const [scrolled, setScrolled] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-    useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 20);
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-    const handleLogout = () => {
-        logout();
-        navigate('/login');
-    };
+  const handleLogout = () => { logout(); navigate('/'); };
 
-    return (
-        <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white/80 dark:bg-slate-900/80 backdrop-blur-md shadow-md py-3' : 'bg-transparent py-5'
-            }`}>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex justify-between items-center">
-                    <Link to="/" className="group flex items-center space-x-2">
-                        <div className="bg-sky-600 p-2 rounded-xl text-white shadow-lg shadow-sky-500/30 group-hover:scale-105 transition-transform duration-300">
-                            <span className="font-bold text-xl font-display">MB</span>
-                        </div>
-                        <span className="text-2xl font-bold font-display text-slate-900 dark:text-white">
-                            MiniBlog
-                        </span>
-                    </Link>
+  return (
+    <header className={`fixed inset-x-0 top-0 z-50 border-b transition-colors ${scrolled || open ? 'border-bone-300 bg-bone-50/95 shadow-sm backdrop-blur' : 'border-transparent bg-bone-100/80 backdrop-blur'}`}>
+      <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <Link to="/" className="flex items-center gap-2.5" aria-label="MiniBlog home">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-charcoal-900 font-serif text-base font-bold text-gold-300">MB</span>
+          <span className="font-serif text-2xl font-bold tracking-tight">MiniBlog</span>
+        </Link>
 
-                    <div className="hidden md:flex items-center space-x-8">
-                        <Link to="/" className="text-slate-600 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 font-medium transition-colors">Our Story</Link>
-                    </div>
+        <div className="hidden items-center gap-1 md:flex">
+          <NavLink to="/" end className={linkClass}>Home</NavLink>
+          <NavLink to="/posts" className={linkClass}>Stories</NavLink>
+          <Link to="/posts" className="icon-btn" aria-label="Search stories"><Search size={19} /></Link>
+          {user ? (
+            <>
+              <NavLink to="/create-post" className={linkClass}><span className="inline-flex items-center gap-1.5"><PenSquare size={16} />Write</span></NavLink>
+              <NavLink to="/dashboard" className={linkClass}><span className="inline-flex items-center gap-1.5"><LayoutDashboard size={16} />Dashboard</span></NavLink>
+              <span className="ml-2 hidden text-sm text-charcoal-500 lg:inline">@{user.username}</span>
+              <button type="button" onClick={handleLogout} className="icon-btn" aria-label="Log out"><LogOut size={19} /></button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className={linkClass}>Log in</NavLink>
+              <Link to="/register" className="btn-primary ml-2 !px-5 !py-2.5">Get started</Link>
+            </>
+          )}
+        </div>
 
-                    <div className="flex items-center space-x-5">
-                        {user ? (
-                            <>
-                                <Link to="/create-post" className="flex items-center space-x-2 text-slate-600 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors font-medium">
-                                    <PenSquare size={20} />
-                                    <span className="hidden sm:inline">Write</span>
-                                </Link>
-                                <Link to="/dashboard" className="flex items-center space-x-2 text-slate-600 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors font-medium">
-                                    <LayoutDashboard size={20} />
-                                    <span className="hidden sm:inline">Dashboard</span>
-                                </Link>
-                                <button
-                                    onClick={handleLogout}
-                                    className="p-2 text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-all"
-                                    title="Logout"
-                                >
-                                    <LogOut size={20} />
-                                </button>
-                            </>
-                        ) : (
-                            <>
-                                <Link to="/login" className="text-slate-600 dark:text-slate-300 hover:text-primary-600 font-medium transition-colors">Log In</Link>
-                                <Link to="/register" className="bg-sky-600 text-white px-6 py-2.5 rounded-full font-medium hover:bg-sky-700 hover:opacity-90 hover:shadow-lg transition-all duration-300 shadow-md">
-                                    Get Started
-                                </Link>
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </nav>
-    );
+        <button type="button" className="icon-btn md:hidden" aria-expanded={open} aria-controls="mobile-menu"
+          aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((v) => !v)}>
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </nav>
+
+      {open && (
+        <div id="mobile-menu" onClick={() => setOpen(false)} className="border-t border-bone-200 px-4 py-3 md:hidden">
+          <ul className="space-y-1">
+            <li><NavLink to="/" end className={`${linkClass({ isActive: location.pathname === '/' })} block`}>Home</NavLink></li>
+            <li><NavLink to="/posts" className={`${linkClass({ isActive: location.pathname.startsWith('/posts') })} block`}>Stories</NavLink></li>
+            {user ? (
+              <>
+                <li><NavLink to="/create-post" className={`${linkClass({ isActive: location.pathname === '/create-post' })} block`}>Write a story</NavLink></li>
+                <li><NavLink to="/dashboard" className={`${linkClass({ isActive: location.pathname === '/dashboard' })} block`}>Dashboard (@{user.username})</NavLink></li>
+                <li><button type="button" onClick={handleLogout} className="block w-full rounded-full px-3 py-2 text-left text-sm font-medium text-red-700 hover:bg-red-50">Log out</button></li>
+              </>
+            ) : (
+              <>
+                <li><NavLink to="/login" className={`${linkClass({ isActive: location.pathname === '/login' })} block`}>Log in</NavLink></li>
+                <li><Link to="/register" className="btn-primary mt-2 w-full">Get started</Link></li>
+              </>
+            )}
+          </ul>
+        </div>
+      )}
+    </header>
+  );
 };
 
 export default Navbar;

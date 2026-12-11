@@ -1,73 +1,51 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Poppins:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  html { scroll-behavior: smooth; }
   body {
-    @apply text-charcoal-900 dark:text-bone-100 antialiased font-sans;
-    background-color: #F9F7F2;
+    @apply bg-bone-100 font-sans text-charcoal-900 antialiased;
+    text-rendering: optimizeLegibility;
   }
-
-  body.dark {
-    background-color: #1a1a1a;
+  ::selection { @apply bg-gold-200 text-charcoal-900; }
+  :focus-visible {
+    outline: 3px solid #b35e12;
+    outline-offset: 2px;
+    border-radius: 4px;
   }
-
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-serif font-bold tracking-tight;
-  }
-
-  ::selection {
-    @apply bg-gold-400 text-white;
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
-  .glass {
-    @apply bg-white/70 dark:bg-charcoal-900/70 backdrop-blur-lg border border-white/20 dark:border-charcoal-700/30;
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-charcoal-900 focus:px-5 focus:py-2.5 focus:font-semibold focus:text-white;
   }
-
-  .card-hover {
-    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
+  .btn-primary {
+    @apply inline-flex min-h-[44px] items-center gap-2 rounded-full bg-charcoal-900 px-6 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-gold-800;
   }
-
-  .editorial-title {
-    @apply font-serif text-4xl md:text-5xl font-bold text-charcoal-900 dark:text-bone-100;
+  .btn-secondary {
+    @apply inline-flex min-h-[44px] items-center gap-2 rounded-full border border-bone-400 bg-white px-6 py-3 font-semibold text-charcoal-900 transition-colors hover:border-charcoal-500 hover:bg-bone-50;
   }
-
-  .editorial-subtitle {
-    @apply font-serif text-lg md:text-xl text-charcoal-600 dark:text-bone-300 leading-relaxed;
+  .icon-btn {
+    @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-charcoal-700 transition-colors hover:bg-bone-200 hover:text-charcoal-900;
   }
-
-  .gold-accent {
-    @apply text-gold-400 hover:text-gold-500 transition-colors;
+  .input {
+    @apply w-full rounded-xl border border-bone-400 bg-white px-4 py-3 text-charcoal-900 placeholder:text-charcoal-300 focus:border-gold-600 focus:outline-none focus:ring-2 focus:ring-gold-200;
   }
-
-  .button-primary {
-    @apply px-6 py-3 bg-gold-400 hover:bg-gold-500 text-white font-semibold rounded-lg transition-all duration-300 shadow-md hover:shadow-lg inline-flex items-center gap-2;
+  .label { @apply mb-2 block text-sm font-semibold text-charcoal-700; }
+  .field-error { @apply mt-1.5 text-sm font-medium text-red-700; }
+  .card { @apply rounded-3xl border border-bone-300 bg-white shadow-[0_1px_3px_rgba(45,45,45,0.06)]; }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-bone-200 px-3 py-1.5 text-xs font-medium text-charcoal-700 transition-colors hover:bg-gold-100 hover:text-gold-900;
   }
-
-  .button-secondary {
-    @apply px-6 py-3 bg-transparent border-2 border-gold-400 text-gold-400 hover:bg-gold-50 dark:hover:bg-charcoal-800 font-semibold rounded-lg transition-all duration-300 inline-flex items-center gap-2;
-  }
+  .footer-heading { @apply text-xs font-bold uppercase tracking-[0.18em] text-charcoal-500; }
+  .footer-link { @apply text-charcoal-700 hover:text-gold-800 hover:underline; }
 }
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-bone-300 dark:bg-charcoal-700 rounded-full hover:bg-bone-400 dark:hover:bg-charcoal-700;
-  }
-
-/* Smooth transitions */
-* {
-  @apply transition-colors duration-200;
-}
-

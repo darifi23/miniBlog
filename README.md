@@ -1,72 +1,59 @@
-# MERN Mini Blog Platform
+# MiniBlog
 
-A fully functional Mini Blog Platform built with the MERN stack (MongoDB, Express, React, Node.js) and Tailwind CSS.
+A curated storytelling platform: read, write, draft, schedule, like, bookmark
+and respond to stories. React 19 + Vite + Tailwind CSS frontend, Express 5 +
+MongoDB (Mongoose) backend, JWT auth, Cloudinary image uploads.
 
 ## Features
 
-- **Authentication**: Secure Login and Register with JWT & Bcrypt.
-- **Posts**: Create, Read, Update, Delete (CRUD) posts.
-- **Interactions**: Like posts and add comments.
-- **Dashboard**: View your own posts and manage them.
-- **Frontend**: Modern UI with React, Vite, and Tailwind CSS.
-- **Backend**: Robust API with Express and MongoDB.
+- Public story feed with search, tag/category filters, sorting and pagination
+- Clean slug URLs (`/posts/my-story`), SEO meta/Open Graph/JSON-LD, dynamic
+  `sitemap.xml` and `robots.txt` from the API
+- Editor with cover image, attachments, categories, tags, SEO fields,
+  preview, local autosave, and draft / publish / schedule states
+- Likes, bookmarks, comments (with delete), share, related stories
+- Dashboard with stats, drafts, bookmarks, profile editing, and an admin
+  user/role panel for admin accounts
+- Newsletter subscription storage ("Slow Brew")
+- Stories API (`/api/stories`) with the same visibility rules as posts
 
-## Tech Stack
+## Quick start (local)
 
-- **Frontend**: React, Vite, Tailwind CSS, Framer Motion, Axios, React Router DOM, React Hot Toast.
-- **Backend**: Node.js, Express, MongoDB, Mongoose, JWT, Bcryptjs.
+Prerequisites: Node.js 20+ and a MongoDB connection string (local or Atlas).
 
-## Prerequisites
-
-- Node.js (v14+)
-- MongoDB (running locally or a cloud URI)
-
-## Setup Instructions
-
-### 1. Clone/Open the Project
-Navigate to the project directory:
 ```bash
-cd "c:\Users\hp\Desktop\DMS\mini Blog"
+# Backend
+cd backend
+npm install
+cp .env.example .env   # fill in MONGO_URI and JWT_SECRET (+ Cloudinary for uploads)
+npm run dev            # http://127.0.0.1:5000
+
+# Frontend (second terminal)
+cd frontend
+npm install
+npm run dev            # http://127.0.0.1:5173 (proxies /api to the backend)
 ```
 
-### 2. Backend Setup
-1. Navigate to the backend folder:
-   ```bash
-   cd backend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Configure `.env`:
-   Ensure `backend/.env` exists and has the following (or similar):
-   ```env
-   PORT=5000
-   MONGO_URI=mongodb://localhost:27017/miniblog
-   JWT_SECRET=supersecretkey12345
-   ```
-4. Start the server:
-   ```bash
-   npm run dev
-   ```
-   Server will run on `http://localhost:5000`.
+Or from the repo root, after installing in all three folders: `npm start`.
 
-### 3. Frontend Setup
-1. Open a new terminal and navigate to the frontend folder:
-   ```bash
-   cd frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the Vite dev server:
-   ```bash
-   npm run dev
-   ```
-   Frontend will run on `http://localhost:5173` (or similar).
+## Verify
 
-## Usage
-1. Open the frontend URL in your browser.
-2. Register a new account.
-3. Login and start writing stories!
+```bash
+npm test     # backend Jest/Supertest (in-memory Mongo) + frontend unit tests
+npm run lint # frontend ESLint
+npm run build
+npm run smoke  # end-to-end API smoke check, no credentials needed
+```
+
+## Configuration
+
+See `backend/.env.example`. Uploads require Cloudinary credentials; without
+them the API returns a clear 503 instead of silently dropping files. The
+first admin must be promoted directly in the database
+(`db.users.updateOne({email: "..."}, {$set: {role: "admin"}})`); afterwards
+admins can manage roles from the dashboard.
+
+## Audit report
+
+The December 2026 full audit, fixes and remaining work are documented in
+[docs/FINAL_AUDIT_REPORT.md](docs/FINAL_AUDIT_REPORT.md).

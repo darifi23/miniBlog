@@ -1,16 +1,59 @@
-# React + Vite
+# MiniBlog
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A curated storytelling platform: read, write, draft, schedule, like, bookmark
+and respond to stories. React 19 + Vite + Tailwind CSS frontend, Express 5 +
+MongoDB (Mongoose) backend, JWT auth, Cloudinary image uploads.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Public story feed with search, tag/category filters, sorting and pagination
+- Clean slug URLs (`/posts/my-story`), SEO meta/Open Graph/JSON-LD, dynamic
+  `sitemap.xml` and `robots.txt` from the API
+- Editor with cover image, attachments, categories, tags, SEO fields,
+  preview, local autosave, and draft / publish / schedule states
+- Likes, bookmarks, comments (with delete), share, related stories
+- Dashboard with stats, drafts, bookmarks, profile editing, and an admin
+  user/role panel for admin accounts
+- Newsletter subscription storage ("Slow Brew")
+- Stories API (`/api/stories`) with the same visibility rules as posts
 
-## React Compiler
+## Quick start (local)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Prerequisites: Node.js 20+ and a MongoDB connection string (local or Atlas).
 
-## Expanding the ESLint configuration
+```bash
+# Backend
+cd backend
+npm install
+cp .env.example .env   # fill in MONGO_URI and JWT_SECRET (+ Cloudinary for uploads)
+npm run dev            # http://127.0.0.1:5000
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+# Frontend (second terminal)
+cd frontend
+npm install
+npm run dev            # http://127.0.0.1:5173 (proxies /api to the backend)
+```
+
+Or from the repo root, after installing in all three folders: `npm start`.
+
+## Verify
+
+```bash
+npm test     # backend Jest/Supertest (in-memory Mongo) + frontend unit tests
+npm run lint # frontend ESLint
+npm run build
+npm run smoke  # end-to-end API smoke check, no credentials needed
+```
+
+## Configuration
+
+See `backend/.env.example`. Uploads require Cloudinary credentials; without
+them the API returns a clear 503 instead of silently dropping files. The
+first admin must be promoted directly in the database
+(`db.users.updateOne({email: "..."}, {$set: {role: "admin"}})`); afterwards
+admins can manage roles from the dashboard.
+
+## Audit report
+
+The December 2026 full audit, fixes and remaining work are documented in
+[docs/FINAL_AUDIT_REPORT.md](docs/FINAL_AUDIT_REPORT.md).

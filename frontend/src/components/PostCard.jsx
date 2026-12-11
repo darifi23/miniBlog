@@ -1,74 +1,56 @@
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, ArrowRight, Eye, Tag } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Heart, MessageCircle } from 'lucide-react';
+import { excerpt, formatDate, postPath, resolveImageUrl } from '../utils/format';
 
 const PostCard = ({ post }) => {
-    const formatDate = (date) => {
-        const now = new Date();
-        const postDate = new Date(date);
-        const diffInDays = Math.floor((now - postDate) / (1000 * 60 * 60 * 24));
-
-        if (diffInDays === 0) return 'Today';
-        if (diffInDays === 1) return 'Yesterday';
-        if (diffInDays < 7) return `${diffInDays}d ago`;
-
-        return postDate.toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric'
-        });
-    };
-
-    return (
-        <motion.div
-            whileHover={{ y: -4 }}
-            className="group flex flex-col h-full bg-transparent"
-        >
-            {/* Cover Image */}
-            {post.coverImage && (
-                <Link to={`/posts/${post._id}`} className="block overflow-hidden rounded-lg mb-4 aspect-[4/3] bg-bone-100">
-                    <img
-                        src={`${import.meta.env.VITE_API_URL || ''}${post.coverImage}`}
-                        alt={post.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                    />
-                </Link>
-            )}
-
-            <div className="flex flex-col h-full">
-                {/* Meta */}
-                <div className="flex items-center gap-3 mb-3 text-xs uppercase tracking-wider font-medium text-charcoal-500 dark:text-bone-400">
-                    <span className="text-primary">{post.tags?.[0] || 'Story'}</span>
-                    <span>•</span>
-                    <span>{post.readTime || 5} min read</span>
-                </div>
-
-                {/* Title */}
-                <Link to={`/posts/${post._id}`} className="block mb-3">
-                    <h3 className="text-2xl font-serif font-bold text-secondary dark:text-bone-100 leading-tight group-hover:text-primary transition-colors">
-                        {post.title}
-                    </h3>
-                </Link>
-
-                {/* Description */}
-                {post.description && (
-                    <p className="text-charcoal-600 dark:text-bone-400 leading-relaxed line-clamp-2 mb-4 font-light text-sm">
-                        {post.description}
-                    </p>
-                )}
-
-                {/* Footer (Date & Save) */}
-                <div className="mt-auto flex items-center justify-between border-t border-bone-200 dark:border-charcoal-700 pt-4">
-                    <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-bone-200 dark:bg-charcoal-600 flex items-center justify-center text-[10px] font-bold text-secondary">
-                            {post.author.username?.[0]}
-                        </div>
-                        <span className="text-xs font-medium text-charcoal-500 dark:text-bone-400">{post.author.username}</span>
-                    </div>
-                    <span className="text-xs text-charcoal-400 dark:text-bone-500">{formatDate(post.createdAt)}</span>
-                </div>
-            </div>
-        </motion.div>
-    );
+  const image = resolveImageUrl(post.coverImage);
+  const author = post.author?.username || 'MiniBlog author';
+  return (
+    <article className="card group flex h-full flex-col overflow-hidden">
+      {image ? (
+        <Link to={postPath(post)} className="block aspect-[16/10] overflow-hidden bg-bone-200" tabIndex={-1} aria-hidden="true">
+          <img src={image} alt="" loading="lazy" decoding="async"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        </Link>
+      ) : (
+        <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-bone-200 to-gold-100" aria-hidden="true">
+          <span className="font-serif text-4xl font-bold text-gold-700/50">{(post.title || 'M').slice(0, 1)}</span>
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-5">
+        <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold uppercase tracking-wider text-gold-800">
+          {post.category && <span>{post.category}</span>}
+          <span aria-hidden="true" className="text-charcoal-300">•</span>
+          <span className="font-medium normal-case tracking-normal text-charcoal-500">{post.readTime || 1} min read</span>
+          {post.status && post.status !== 'published' && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 normal-case tracking-normal text-amber-900">{post.status}</span>
+          )}
+        </p>
+        <h3 className="mt-2 font-serif text-2xl font-bold leading-snug">
+          <Link to={postPath(post)} className="hover:text-gold-800 hover:underline">{post.title}</Link>
+        </h3>
+        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-charcoal-500">{excerpt(post)}</p>
+        {post.tags?.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
+            {post.tags.slice(0, 3).map((tag) => (
+              <li key={tag}><Link to={`/posts?tag=${encodeURIComponent(tag)}`} className="chip">#{tag}</Link></li>
+            ))}
+          </ul>
+        )}
+        <footer className="mt-auto flex items-center justify-between gap-3 border-t border-bone-200 pt-4 text-xs text-charcoal-500 [margin-top:auto]">
+          <span className="flex min-w-0 items-center gap-2 pt-0">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-charcoal-900 text-[11px] font-bold uppercase text-gold-300" aria-hidden="true">{author.slice(0, 1)}</span>
+            <span className="truncate font-medium text-charcoal-700">{author}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-3">
+            <span className="inline-flex items-center gap-1"><Heart size={13} aria-hidden="true" />{post.likes?.length || 0}</span>
+            <span className="inline-flex items-center gap-1"><MessageCircle size={13} aria-hidden="true" />{post.comments?.length || 0}</span>
+            <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+          </span>
+        </footer>
+      </div>
+    </article>
+  );
 };
 
 export default PostCard;

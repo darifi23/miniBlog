@@ -1,51 +1,20 @@
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const FILE_MIMES = [...IMAGE_MIMES, 'application/pdf', 'text/plain'];
 
-// Create uploads directory if it doesn't exist
-const uploadsDir = path.join(__dirname, '../uploads');
-if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-// Configure storage (memory storage so we can upload to cloudinary)
-const storage = multer.memoryStorage();
-
-// File filter
 const fileFilter = (req, file, cb) => {
-    // Allowed file types
-    const allowedMimes = [
-        'image/jpeg',
-        'image/png',
-        'image/gif',
-        'image/webp',
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'text/plain',
-        'video/mp4',
-        'audio/mpeg'
-    ];
-
-    if (allowedMimes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(new Error('Invalid file type'), false);
-    }
+  const allowed = file.fieldname === 'coverImage' ? IMAGE_MIMES : FILE_MIMES;
+  if (allowed.includes(file.mimetype)) return cb(null, true);
+  const err = new Error(file.fieldname === 'coverImage'
+    ? 'Cover image must be a JPEG, PNG, GIF or WebP image'
+    : 'Attachment type not allowed (images, PDF or plain text only)');
+  err.status = 400;
+  return cb(err, false);
 };
 
-const upload = multer({
-    storage: storage,
-    fileFilter: fileFilter,
-    limits: {
-        fileSize: 50 * 1024 * 1024 // 50MB
-    }
+export default multer({
+  storage: multer.memoryStorage(),
+  fileFilter,
+  limits: { fileSize: 10 * 1024 * 1024, files: 11, fields: 20 },
 });
-
-export default upload;

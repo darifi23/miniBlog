@@ -1,16 +1,18 @@
 import dotenv from 'dotenv';
-import mongoose from 'mongoose';
-import app from './server.js';
+import { fileURLToPath } from 'url';
+import app, { connectMongo } from './app.js';
 
 dotenv.config();
 
-const PORT = process.env.PORT || 5000;
+// Only listen when run directly (`node server.js`) — importing the app in
+// tests or serverless handlers must not open a port.
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const PORT = process.env.PORT || 5000;
+  connectMongo()
+    .then(() => console.log('MongoDB connected'))
+    .catch((err) => console.error('MongoDB connection failed:', err.message));
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
 
-mongoose.connect(process.env.MONGO_URI)
-    .then((conn) => {
-        console.log(`MongoDB Connected successfully: ${conn.connection.host}`);
-        app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-    })
-    .catch((error) => {
-        console.error('Error connecting to MongoDB:', error.message);
-    });
+export default app;

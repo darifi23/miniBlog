@@ -1,32 +1,22 @@
 import express from 'express';
 import {
-    createStory,
-    getAllStories,
-    getStoryById,
-    getUserStories,
-    updateStory,
-    deleteStory,
-    likeStory
+  createStory, getAllStories, getStoryById, getUserStories, updateStory, deleteStory, likeStory,
 } from '../controllers/storyController.js';
-import { protect } from '../middlewares/authMiddleware.js';
-import uploadMiddleware from '../middlewares/uploadMiddleware.js';
+import { protect, optionalAuth } from '../middlewares/authMiddleware.js';
+import upload from '../middlewares/uploadMiddleware.js';
+import { rateLimit } from '../middlewares/security.js';
 
 const router = express.Router();
+const writeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 120 });
+const fields = upload.fields([{ name: 'coverImage', maxCount: 1 }, { name: 'files', maxCount: 5 }]);
 
-// Protected routes (define before :id routes to avoid conflicts)
 router.get('/user/stories', protect, getUserStories);
-router.post('/', protect, uploadMiddleware.fields([
-    { name: 'coverImage', maxCount: 1 },
-    { name: 'files', maxCount: 5 }
-]), createStory);
-
-// Public routes
+router.post('/', protect, writeLimiter, fields, createStory);
 router.get('/', getAllStories);
-router.get('/:id', getStoryById);
-router.put('/:id', protect, uploadMiddleware.fields([
-    { name: 'coverImage', maxCount: 1 }
-]), updateStory);
+router.get('/:id', optionalAuth, getStoryById);
+router.put('/:id', protect, writeLimiter, fields, updateStory);
+router.patch('/:id', protect, writeLimiter, fields, updateStory);
 router.delete('/:id', protect, deleteStory);
-router.post('/:id/like', protect, likeStory);
+router.post('/:id/like', protect, writeLimiter, likeStory);
 
 export default router;

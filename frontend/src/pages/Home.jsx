@@ -1,270 +1,129 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../api/axios';
-import PostCard from '../components/PostCard';
-import { useAuth } from '../context/AuthContext';
-import { motion } from 'framer-motion';
-import { Loader2, Mail, ArrowRight } from 'lucide-react';
+import { ArrowRight, Loader2, Mail } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import api, { errorMessage } from '../api/axios';
+import PostCard from '../components/PostCard';
+import { EmptyState, ErrorState, SkeletonGrid } from '../components/States';
+import { useAuth } from '../context/useAuth';
+import { excerpt, postPath, resolveImageUrl } from '../utils/format';
+import { useSeo } from '../utils/seo';
 
 const Home = () => {
-    const [posts, setPosts] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [email, setEmail] = useState('');
-    const [subscribing, setSubscribing] = useState(false);
-    const { user } = useAuth();
+  const { user } = useAuth();
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [email, setEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  useSeo({ path: '/' });
 
-    useEffect(() => {
-        const fetchPosts = async () => {
-            try {
-                const res = await api.get('/posts');
-                setPosts(res.data);
-            } catch (error) {
-                console.error('Error fetching posts:', error);
-                setError('Failed to load stories. Please try again later.');
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchPosts();
-    }, []);
+  const fetchPosts = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const res = await api.get('/posts', { params: { limit: 7 } });
+      setPosts(Array.isArray(res.data) ? res.data : []);
+    } catch (err) { setError(errorMessage(err, 'Failed to load stories.')); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { fetchPosts(); }, [fetchPosts]);
 
-    const handleNewsletterSignup = async (e) => {
-        e.preventDefault();
-        if (!email) {
-            toast.error('Please enter your email');
-            return;
-        }
-        setSubscribing(true);
-        // Simulated newsletter signup
-        setTimeout(() => {
-            toast.success('Welcome to our newsletter! ✨');
-            setEmail('');
-            setSubscribing(false);
-        }, 1000);
-    };
+  const subscribe = async (e) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { toast.error('Please enter a valid email address'); return; }
+    setSubscribing(true);
+    try {
+      const res = await api.post('/newsletter', { email: email.trim() });
+      toast.success(res.data.message || 'Subscribed');
+      setEmail('');
+    } catch (err) { toast.error(errorMessage(err, 'Could not subscribe. Please try again.')); }
+    finally { setSubscribing(false); }
+  };
 
-    // Animation variants
-    const container = {
-        hidden: { opacity: 0 },
-        show: {
-            opacity: 1,
-            transition: { staggerChildren: 0.1, delayChildren: 0.2 }
-        }
-    };
+  const [featured, ...rest] = posts;
+  const featuredImage = featured ? resolveImageUrl(featured.coverImage) : null;
 
-    const item = {
-        hidden: { opacity: 0, y: 20 },
-        show: { opacity: 1, y: 0, transition: { duration: 0.5 } }
-    };
-
-    const heroVariants = {
-        hidden: { opacity: 0, y: 30 },
-        show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: 'easeOut' } }
-    };
-
-    if (loading) {
-        return (
-            <div className="flex flex-col justify-center items-center min-h-screen space-y-6">
-                <Loader2 size={48} className="text-gold-400 animate-spin" />
-                <p className="text-charcoal-500 font-medium">Discovering stories...</p>
-            </div>
-        );
-    }
-
-    return (
-        <div className="min-h-screen bg-bone dark:bg-charcoal-900">
-            {/* Hero Section */}
-            {/* Hero Section */}
-            <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden min-h-[60vh] flex items-center justify-center">
-                <div className="absolute inset-0 bg-gold-50/30 -z-10"></div>
-
-                <div className="max-w-4xl mx-auto text-center relative z-10">
-                    <motion.div
-                        variants={heroVariants}
-                        initial="hidden"
-                        animate="show"
-                        className="space-y-8"
-                    >
-                        <h1 className="text-6xl md:text-7xl lg:text-8xl font-serif font-bold text-secondary dark:text-bone-100 tracking-tight leading-none">
-                            Ahlan, welcome to <span className="text-primary italic">miniBlog</span>
-                        </h1>
-
-                        <p className="text-xl md:text-2xl text-charcoal-500 dark:text-bone-300 max-w-2xl mx-auto font-light leading-relaxed">
-                            A curated space for thoughtful storytelling and meaningful connection.
-                        </p>
-
-                        <div className="pt-8">
-                            <Link
-                                to={user ? '/dashboard' : '/posts'}
-                                className="inline-flex items-center gap-3 px-8 py-4 bg-primary text-white text-lg font-medium rounded-full hover:bg-gold-500 transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-1"
-                            >
-                                Start Exploring
-                                <ArrowRight size={20} />
-                            </Link>
-                        </div>
-                    </motion.div>
-                </div>
-            </section>
-
-            {/* Featured Post Section - Editorial Highlight */}
-            {posts.length > 0 && (
-                <section className="px-4 sm:px-6 lg:px-8 py-16">
-                    <div className="max-w-7xl mx-auto">
-                        <div className="mb-8 border-b border-charcoal-200 dark:border-charcoal-700 pb-4">
-                            <h2 className="font-serif text-sm uppercase tracking-widest text-charcoal-500 dark:text-bone-400">Editorial Highlight</h2>
-                        </div>
-
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            className="group relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-                        >
-                            {/* Image Side */}
-                            <div className="lg:col-span-8 relative overflow-hidden rounded-lg aspect-[16/9] lg:aspect-[21/9]">
-                                <Link to={`/posts/${posts[0]._id}`}>
-                                    {posts[0].coverImage ? (
-                                        <img
-                                            src={`${import.meta.env.VITE_API_URL || ''}${posts[0].coverImage}`}
-                                            alt={posts[0].title}
-                                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                        />
-                                    ) : (
-                                        <div className="w-full h-full bg-bone-200 dark:bg-charcoal-700"></div>
-                                    )}
-                                </Link>
-                            </div>
-
-                            {/* Content Side */}
-                            <div className="lg:col-span-4 lg:pl-8">
-                                <Link to={`/posts/${posts[0]._id}`}>
-                                    <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-secondary dark:text-bone-100 mb-6 leading-tight group-hover:text-primary transition-colors">
-                                        {posts[0].title}
-                                    </h2>
-                                </Link>
-                                <p className="text-charcoal-600 dark:text-bone-300 text-lg mb-6 line-clamp-3 font-light">
-                                    {posts[0].description}
-                                </p>
-                                <div className="flex items-center gap-4 text-sm text-charcoal-400 dark:text-bone-400 uppercase tracking-wide font-medium">
-                                    <span>{posts[0].author.username}</span>
-                                    <span>•</span>
-                                    <span>{posts[0].readTime} min read</span>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </div>
-                </section>
-            )}
-
-            {/* Slow Brew Newsletter - Lead Magnet */}
-            <section className="px-4 sm:px-6 lg:px-8 py-20 bg-white dark:bg-charcoal-800 border-y border-bone-200 dark:border-charcoal-700">
-                <div className="max-w-3xl mx-auto text-center">
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        viewport={{ once: true }}
-                        className="space-y-8"
-                    >
-                        <div className="space-y-4">
-                            <h2 className="font-serif text-4xl md:text-5xl text-secondary dark:text-bone-100 italic">
-                                Slow Brew
-                            </h2>
-                            <p className="text-charcoal-500 dark:text-bone-300 text-lg font-light max-w-lg mx-auto">
-                                A weekly pour of inspiration, creative insights, and intentional living. Delivered every Sunday.
-                            </p>
-                        </div>
-
-                        <form onSubmit={handleNewsletterSignup} className="flex flex-col sm:flex-row gap-4 max-w-lg mx-auto">
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Your email address"
-                                className="flex-1 bg-transparent border-b border-charcoal-300 dark:border-charcoal-500 py-3 px-2 text-secondary dark:text-bone-100 placeholder-charcoal-400 focus:outline-none focus:border-primary transition-colors"
-                            />
-                            <button
-                                type="submit"
-                                disabled={subscribing}
-                                className="bg-secondary dark:bg-bone-100 text-white dark:text-charcoal-900 px-8 py-3 rounded-full hover:bg-primary dark:hover:bg-primary transition-colors duration-300 font-medium"
-                            >
-                                {subscribing ? <Loader2 className="animate-spin" /> : 'Subscribe'}
-                            </button>
-                        </form>
-                    </motion.div>
-                </div>
-            </section>
-
-            {/* Posts Grid Section */}
-            {posts.length > 1 && (
-                <section className="px-4 sm:px-6 lg:px-8 py-20">
-                    <div className="max-w-7xl mx-auto">
-                        <div className="flex items-end justify-between mb-12">
-                            <h2 className="font-serif text-3xl font-bold text-secondary dark:text-bone-100">
-                                Latest Stories
-                            </h2>
-                            <Link to="/posts" className="text-primary hover:text-gold-600 font-medium text-sm uppercase tracking-wide">
-                                View All
-                            </Link>
-                        </div>
-
-                        <motion.div
-                            variants={container}
-                            initial="hidden"
-                            whileInView="show"
-                            viewport={{ once: true }}
-                            className="grid gap-10 md:grid-cols-2" // 2-Column Layout
-                        >
-                            {posts.slice(1).map(post => (
-                                <motion.div key={post._id} variants={item}>
-                                    <PostCard post={post} />
-                                </motion.div>
-                            ))}
-                        </motion.div>
-                    </div>
-                </section>
-            )}
-
-            {/* Call to Action Section */}
-            {!user && (
-                <section className="px-4 sm:px-6 lg:px-8 py-20">
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6 }}
-                        className="max-w-2xl mx-auto text-center"
-                    >
-                        <h2 className="font-serif text-4xl md:text-5xl font-bold text-charcoal-900 dark:text-bone-100 mb-6">
-                            Ready to share your story?
-                        </h2>
-                        <p className="text-charcoal-600 dark:text-bone-300 text-lg mb-8">
-                            Join our community of thoughtful creators and share your unique perspective with the world.
-                        </p>
-                        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                            <Link
-                                to="/register"
-                                className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-gold-400 hover:bg-gold-500 text-white font-semibold rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl"
-                            >
-                                Create Account
-                                <ArrowRight size={20} />
-                            </Link>
-                            <Link
-                                to="/login"
-                                className="inline-flex items-center justify-center px-8 py-4 bg-charcoal-100 dark:bg-charcoal-800 text-charcoal-900 dark:text-bone-100 font-semibold rounded-lg hover:bg-charcoal-200 dark:hover:bg-charcoal-700 transition-all duration-300"
-                            >
-                                Sign In
-                            </Link>
-                        </div>
-                    </motion.div>
-                </section>
-            )}
-
-            {/* Bottom Spacing */}
-            <div className="h-20"></div>
+  return (
+    <>
+      <section className="px-4 pb-14 pt-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-4xl text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-gold-800">Ahlan · Welcome</p>
+          <h1 className="mt-4 font-serif text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            Stories worth<br />slowing down for.
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-charcoal-500">
+            MiniBlog is a curated space for thoughtful storytelling and meaningful connection — read, write, and join the conversation.
+          </p>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link to="/posts" className="btn-primary !px-7 !py-3.5 text-base">Start exploring <ArrowRight size={18} /></Link>
+            <Link to={user ? '/create-post' : '/register'} className="btn-secondary !px-7 !py-3.5 text-base">
+              {user ? 'Write a story' : 'Create free account'}
+            </Link>
+          </div>
         </div>
-    );
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8" aria-labelledby="latest-heading">
+        <div className="mb-8 flex items-end justify-between border-b border-bone-300 pb-4">
+          <h2 id="latest-heading" className="font-serif text-3xl font-bold">Latest stories</h2>
+          <Link to="/posts" className="text-sm font-semibold text-gold-800 hover:underline">View all →</Link>
+        </div>
+        {loading ? <SkeletonGrid /> : error ? (
+          <ErrorState message={error} onRetry={fetchPosts} />
+        ) : posts.length === 0 ? (
+          <EmptyState title="No stories yet" message="The first story has not been published yet. Be the one to start.">
+            <Link to={user ? '/create-post' : '/register'} className="btn-primary">Write the first story</Link>
+          </EmptyState>
+        ) : (
+          <>
+            <article className="card group mb-10 grid overflow-hidden lg:grid-cols-2">
+              <Link to={postPath(featured)} className="block aspect-[16/10] overflow-hidden bg-bone-200 lg:aspect-auto lg:min-h-[22rem]" tabIndex={-1} aria-hidden="true">
+                {featuredImage
+                  ? <img src={featuredImage} alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                  : <span className="flex h-full items-center justify-center bg-gradient-to-br from-bone-200 to-gold-100 font-serif text-7xl font-bold text-gold-700/50">{(featured.title || 'M').slice(0, 1)}</span>}
+              </Link>
+              <div className="flex flex-col justify-center p-7 sm:p-10">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-800">Editorial highlight · {featured.category || 'Story'}</p>
+                <h3 className="mt-3 font-serif text-3xl font-bold leading-tight sm:text-4xl">
+                  <Link to={postPath(featured)} className="hover:text-gold-800 hover:underline">{featured.title}</Link>
+                </h3>
+                <p className="mt-4 leading-relaxed text-charcoal-500">{excerpt(featured, 220)}</p>
+                <p className="mt-5 text-sm text-charcoal-500">
+                  By <span className="font-semibold text-charcoal-700">{featured.author?.username || 'MiniBlog author'}</span> · {featured.readTime || 1} min read
+                </p>
+                <Link to={postPath(featured)} className="mt-6 inline-flex items-center gap-2 font-semibold text-gold-800 hover:underline">
+                  Read the story <ArrowRight size={16} />
+                </Link>
+              </div>
+            </article>
+            {rest.length > 0 && (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {rest.map((post) => <PostCard key={post._id} post={post} />)}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="border-y border-bone-300 bg-bone-50 px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="newsletter-heading">
+        <div className="mx-auto max-w-2xl text-center">
+          <Mail size={28} className="mx-auto text-gold-700" aria-hidden="true" />
+          <h2 id="newsletter-heading" className="mt-4 font-serif text-4xl font-bold italic">Slow Brew</h2>
+          <p className="mx-auto mt-3 max-w-lg leading-relaxed text-charcoal-500">
+            A weekly pour of inspiration, creative insights, and intentional living. Leave your email and we will keep it for the Sunday letter.
+          </p>
+          <form onSubmit={subscribe} className="mx-auto mt-8 flex max-w-lg flex-col gap-3 sm:flex-row" noValidate>
+            <label htmlFor="newsletter-email" className="sr-only">Email address</label>
+            <input id="newsletter-email" type="email" autoComplete="email" required value={email}
+              onChange={(e) => setEmail(e.target.value)} placeholder="Your email address" className="input flex-1" />
+            <button type="submit" disabled={subscribing} className="btn-primary justify-center">
+              {subscribing ? <><Loader2 size={18} className="animate-spin" /> Subscribing…</> : 'Subscribe'}
+            </button>
+          </form>
+        </div>
+      </section>
+    </>
+  );
 };
 
 export default Home;

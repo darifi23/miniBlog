@@ -38,16 +38,9 @@ export default {
           900: '#2d2d2d', // Deep Charcoal
         },
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#fdf9ed', 100: '#f9efcd', 200: '#f1dda8', 300: '#e8a855',
+          400: '#d47a1a', 500: '#b35e12', 600: '#924b0f', 700: '#7a3e0d',
+          800: '#63320b', 900: '#4a2608',
         },
         accent: {
           50: '#ecfeff',
@@ -66,8 +59,8 @@ export default {
         background: '#F9F7F2', // Warm Bone
       },
       fontFamily: {
-        sans: ['Poppins', 'system-ui', 'sans-serif'],
-        serif: ['Playfair Display', 'Merriweather', 'Georgia', 'serif'],
+        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        serif: ['Georgia', 'Iowan Old Style', 'Times New Roman', 'serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out',
