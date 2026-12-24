@@ -78,6 +78,45 @@ app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /create-post\nDisallow: /login\nDisallow: /register\nSitemap: ${siteBase(req)}/sitemap.xml\n`);
 });
 
+// The frontend Vercel project runs this same backend code for /sitemap.xml
+// but has no MONGO_URI (only VITE_API_URL pointing at the backend project),
+// so it cannot query posts directly. Fall back to the public posts API and
+// still emit URLs on THIS domain — cross-domain sitemap entries are useless.
+const apiOrigin = () => {
+  const raw = (process.env.API_URL || process.env.VITE_API_URL || '').trim()
+    .replace(/\/$/, '').replace(/\/api$/, '');
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (!['http:', 'https:'].includes(url.protocol)) return null;
+    return url.href.replace(/\/$/, '');
+  } catch { return null; }
+};
+
+async function fetchPostsViaApi(req) {
+  const origin = apiOrigin();
+  if (!origin) return [];
+  // Never fetch ourselves: that would loop back into this same handler.
+  if (new URL(origin).host === req.get('host')) return [];
+  const posts = [];
+  const perPage = 50; // API pagination cap
+  for (let page = 1; page <= 100 && posts.length < 5000; page += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const response = await fetch(`${origin}/api/posts?limit=${perPage}&page=${page}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`posts API responded ${response.status}`);
+    // eslint-disable-next-line no-await-in-loop
+    const body = await response.json();
+    const batch = Array.isArray(body) ? body : (body?.posts || []);
+    posts.push(...batch);
+    const total = parseInt(response.headers.get('x-total-count'), 10);
+    if (batch.length < perPage || (Number.isFinite(total) && posts.length >= total)) break;
+  }
+  return posts.slice(0, 5000);
+}
+
 app.get('/sitemap.xml', async (req, res, next) => {
   try {
     const base = siteBase(req);
@@ -85,13 +124,30 @@ app.get('/sitemap.xml', async (req, res, next) => {
       { loc: `${base}/`, changefreq: 'daily', priority: '1.0' },
       { loc: `${base}/posts`, changefreq: 'daily', priority: '0.9' },
     ];
+    let posts = null;
     if (mongoose.connection.readyState === 1 || process.env.MONGO_URI) {
-      await connectMongo();
-      const posts = await Post.find(publicVisibility()).select('slug updatedAt').sort({ createdAt: -1 }).limit(5000).lean();
-      for (const post of posts) {
-        // Legacy posts may have no slug; their ID URL still resolves.
-        urls.push({ loc: `${base}/posts/${post.slug || post._id}`, lastmod: post.updatedAt?.toISOString(), changefreq: 'weekly', priority: '0.8' });
-      }
+      try {
+        await connectMongo();
+        posts = await Post.find(publicVisibility()).select('slug updatedAt').sort({ createdAt: -1 }).limit(5000).lean();
+      } catch { posts = null; /* fall through to API/static below */ }
+    }
+    if (!posts) {
+      // No database on this deployment (frontend project) or DB unreachable:
+      // ask the backend project's public API. On any failure serve the
+      // static entries rather than a 500 — a partial sitemap beats none.
+      try { posts = await fetchPostsViaApi(req); } catch { posts = []; }
+    }
+    for (const post of posts) {
+      // Legacy posts may have no slug; their ID URL still resolves.
+      const key = post.slug || post._id;
+      if (!key) continue;
+      const updated = post.updatedAt ? new Date(post.updatedAt) : null;
+      urls.push({
+        loc: `${base}/posts/${encodeURIComponent(key)}`,
+        lastmod: updated && !Number.isNaN(updated.getTime()) ? updated.toISOString() : undefined,
+        changefreq: 'weekly',
+        priority: '0.8',
+      });
     }
     const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${xmlEscape(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`;
     res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(body);
