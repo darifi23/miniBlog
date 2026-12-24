@@ -6,5 +6,7 @@ describe('Health endpoint', () => {
     const res = await request(app).get('/api/health');
     expect(res.statusCode).toBe(200);
     expect(res.body).toHaveProperty('ok', true);
+    expect(['connected', 'disconnected']).toContain(res.body.db);
+    expect(res.body).toHaveProperty('timestamp');
   });
 });

@@ -14,7 +14,10 @@ import { publicVisibility } from './utils/content.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.disable('x-powered-by');
-if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
+// Vercel terminates TLS at its edge and forwards the original protocol/IP;
+// trusting one proxy hop there keeps req.protocol https (correct sitemap/
+// robots URLs) and rate-limit client IPs accurate.
+if (process.env.TRUST_PROXY === 'true' || process.env.VERCEL) app.set('trust proxy', 1);
 
 let mongoConnection = null;
 export async function connectMongo() {
@@ -53,8 +56,19 @@ app.use(cors({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, timestamp: new Date().toISOString(), db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' });
+app.get('/api/health', async (req, res) => {
+  // Attempt a real connection when one is configured so cold serverless
+  // instances report true DB status instead of a misleading "disconnected".
+  // Error details are never exposed.
+  let db = 'disconnected';
+  if (process.env.MONGO_URI) {
+    try { await connectMongo(); } catch { /* reported below */ }
+    db = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+    if (db !== 'connected') {
+      return res.status(503).json({ ok: false, timestamp: new Date().toISOString(), db });
+    }
+  }
+  return res.json({ ok: true, timestamp: new Date().toISOString(), db });
 });
 
 const siteBase = (req) => (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
@@ -75,7 +89,8 @@ app.get('/sitemap.xml', async (req, res, next) => {
       await connectMongo();
       const posts = await Post.find(publicVisibility()).select('slug updatedAt').sort({ createdAt: -1 }).limit(5000).lean();
       for (const post of posts) {
-        if (post.slug) urls.push({ loc: `${base}/posts/${post.slug}`, lastmod: post.updatedAt?.toISOString(), changefreq: 'weekly', priority: '0.8' });
+        // Legacy posts may have no slug; their ID URL still resolves.
+        urls.push({ loc: `${base}/posts/${post.slug || post._id}`, lastmod: post.updatedAt?.toISOString(), changefreq: 'weekly', priority: '0.8' });
       }
     }
     const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${xmlEscape(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`;
